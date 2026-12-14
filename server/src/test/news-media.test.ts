@@ -8,7 +8,13 @@ import {
 const putMinioObject = mock(async () => undefined);
 const deleteMinioObject = mock(async () => undefined);
 
+// mock.module replaces the module for every test file run after this one, so
+// keep all real exports and override only what this test needs. A partial
+// mock breaks other files' imports ("Export named ... not found").
+const realMinio = { ...(await import("../lib/minio")) };
+
 mock.module("../lib/minio", () => ({
+  ...realMinio,
   putMinioObject,
   deleteMinioObject,
   getMinioObjectBuffer: mock(async () => Buffer.alloc(0)),

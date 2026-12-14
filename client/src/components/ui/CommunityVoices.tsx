@@ -122,17 +122,37 @@ export default function CommunityVoices({
   const [selectedVoice, setSelectedVoice] = useState<Voice | null>(null);
   const [isHovered, setIsHovered] = useState(false);
   const [isPaused, setIsPaused] = useState(true);
+  // Long quotes are clamped so they do not cover the video; "read more" expands them.
+  const [isQuoteExpanded, setIsQuoteExpanded] = useState(false);
+  const [isQuoteClamped, setIsQuoteClamped] = useState(false);
 
   const sectionRef = useRef<HTMLElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const quoteRef = useRef<HTMLParagraphElement>(null);
 
   const isVideo = selectedVoice ? isVideoAsset(selectedVoice.image) : false;
   const displayedVoices = maxItems === null ? voices : voices.slice(0, maxItems);
 
-  const showOverlay = !isVideo || isHovered || isPaused;
+  const showOverlay = !isVideo || isHovered || isPaused || isQuoteExpanded;
+
+  // Show "read more" only when the clamped quote is actually cut off.
+  useEffect(() => {
+    const quote = quoteRef.current;
+    if (!selectedVoice || !quote || typeof ResizeObserver === 'undefined') return;
+
+    const measure = () => {
+      if (!quote.classList.contains('line-clamp-3')) return;
+      setIsQuoteClamped(quote.scrollHeight > quote.clientHeight + 1);
+    };
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(quote);
+
+    return () => observer.disconnect();
+  }, [selectedVoice]);
 
   useEffect(() => {
     if (!voices.length || !sectionRef.current) return;
@@ -221,6 +241,8 @@ export default function CommunityVoices({
   const openVoice = (voice: Voice) => {
     setIsHovered(false);
     setIsPaused(true);
+    setIsQuoteExpanded(false);
+    setIsQuoteClamped(false);
     setSelectedVoice(voice);
   };
 
@@ -397,15 +419,37 @@ export default function CommunityVoices({
 
               {/* Info overlay */}
               <div
-                className={`absolute inset-x-0 bottom-0 z-10 overflow-hidden bg-gradient-to-t from-black/90 via-black/65 to-transparent px-5 pb-5 pt-16 text-white transition-transform duration-300 ${
-                  showOverlay ? 'translate-y-0' : 'translate-y-full'
-                }`}
+                className={`absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t px-5 pb-5 pt-16 text-white transition-transform duration-300 ${
+                  isQuoteExpanded
+                    ? 'max-h-[75%] overflow-y-auto overscroll-contain from-black/95 via-black/85 to-black/40'
+                    : 'overflow-hidden from-black/90 via-black/65 to-transparent'
+                } ${showOverlay ? 'translate-y-0' : 'translate-y-full'}`}
               >
                 <p className="m-0 text-lg font-semibold">{selectedVoice.name}</p>
 
                 <p className="mt-0.5 text-xs text-white/70">{selectedVoice.grade || selectedVoice.role}</p>
 
-                <p className="mt-3 text-sm leading-5 text-white/90">{selectedVoice.quote}</p>
+                <p
+                  ref={quoteRef}
+                  id="community-voice-quote"
+                  className={`mt-3 whitespace-pre-line text-sm leading-5 text-white/90 ${
+                    isQuoteExpanded ? '' : 'line-clamp-3'
+                  }`}
+                >
+                  {selectedVoice.quote}
+                </p>
+
+                {isQuoteClamped && (
+                  <button
+                    type="button"
+                    aria-expanded={isQuoteExpanded}
+                    aria-controls="community-voice-quote"
+                    onClick={() => setIsQuoteExpanded((current) => !current)}
+                    className="mt-1 py-2 text-sm font-semibold text-[var(--gold-light)] underline-offset-4 hover:underline"
+                  >
+                    {isQuoteExpanded ? 'Show less' : 'Read more'}
+                  </button>
+                )}
               </div>
             </div>
           </div>
