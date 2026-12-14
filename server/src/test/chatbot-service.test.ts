@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { ResponseError } from "../error/response-error";
 import * as prismaModule from "../lib/prisma";
 import { publicChatbotRoute } from "../routes/api/chatbot-route";
-import { AcademicCalendarService } from "../services/academic/academic-calendar-service";
+import * as googleCalendarModule from "../lib/google-calendar";
 import {
   answer,
   detectLanguage,
@@ -208,7 +208,12 @@ describe("POST /chatbot/messages", () => {
     spyOn(ContactPageService, "getPublic").mockResolvedValue({
       content: defaultContactPageContent,
     } as never);
-    spyOn(AcademicCalendarService, "listPublic").mockResolvedValue([]);
+    spyOn(googleCalendarModule, "listGoogleCalendarEvents").mockResolvedValue({
+      configured: false,
+      events: [],
+      pagination: { pageSize: 0, nextPageToken: null },
+      timeZone: "Asia/Jakarta",
+    });
   }
 
   function send(app: Hono, body: unknown, ip = "203.0.113.1") {
@@ -259,7 +264,12 @@ describe("POST /chatbot/messages", () => {
     spyOn(ContactPageService, "getPublic").mockResolvedValue({
       content: defaultContactPageContent,
     } as never);
-    spyOn(AcademicCalendarService, "listPublic").mockResolvedValue([]);
+    spyOn(googleCalendarModule, "listGoogleCalendarEvents").mockResolvedValue({
+      configured: false,
+      events: [],
+      pagination: { pageSize: 0, nextPageToken: null },
+      timeZone: "Asia/Jakarta",
+    });
 
     const response = await send(buildApp(), {
       message: "what is your phone number?",

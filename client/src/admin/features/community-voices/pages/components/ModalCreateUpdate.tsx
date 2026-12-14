@@ -4,10 +4,14 @@ import type { GalleryItem } from '@/admin/api/adminApi';
 import Field from '@/admin/components/ui/Field';
 import Select from '@/admin/components/ui/Select';
 import { uploadImageForPicker } from '@/admin/features/gallery/utils/uploadImageForPicker';
+import { uploadVideoForPicker } from '@/admin/features/gallery/utils/uploadVideoForPicker';
 import CoverImagePickerModal from '@/admin/features/news/components/layouts/CoverImagePickerModal';
 import { getErrorMessage } from '@/admin/features/news/newsUtils';
 import { VOICE_ROLE_OPTIONS, emptyVoiceForm, type VoiceForm } from '../voiceFormModel';
 import VoiceMediaPreview from './VoiceMediaPreview';
+
+/** Same limit the Gallery API enforces for images (server/src/services/gallery-service.ts). */
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 type ModalCreateUpdateProps = {
   galleries: GalleryItem[];
@@ -70,18 +74,33 @@ export default function ModalCreateUpdate({
     setUploadingMedia(true);
     setPickerError(null);
 
+    const isVideo = file.type.startsWith('video/');
+
     try {
-      const uploaded = await uploadImageForPicker({
-        caption: form.name.trim() || 'Community voice image',
-        fallbackGalleryTitle: 'Community Voice Images',
-        file,
-        galleries,
-      });
+      if (!isVideo && file.size > MAX_IMAGE_SIZE) {
+        throw new Error('Image must be 5 MB or smaller.');
+      }
+
+      const uploaded = isVideo
+        ? await uploadVideoForPicker({
+            caption: form.name.trim() || 'Community voice video',
+            fallbackGalleryTitle: 'Community Voice Images',
+            file,
+            galleries,
+          })
+        : await uploadImageForPicker({
+            caption: form.name.trim() || 'Community voice image',
+            fallbackGalleryTitle: 'Community Voice Images',
+            file,
+            galleries,
+          });
 
       updateField('imagePath', uploaded.path);
       setPickerOpen(false);
     } catch (error) {
-      setPickerError(getErrorMessage(error, 'Failed to upload voice image.'));
+      setPickerError(
+        getErrorMessage(error, isVideo ? 'Failed to upload voice video.' : 'Failed to upload voice image.'),
+      );
     } finally {
       setUploadingMedia(false);
     }
@@ -236,7 +255,8 @@ export default function ModalCreateUpdate({
 
                 {!form.imagePath ? (
                   <p className="mt-1.5 text-xs text-gray-400">
-                    Select an image or video from the gallery.
+                    Select from the gallery or upload an image (max 5 MB) or video (MP4/WebM/MOV, max
+                    50 MB).
                   </p>
                 ) : null}
               </div>
@@ -328,6 +348,7 @@ export default function ModalCreateUpdate({
           galleries={galleries}
           open={pickerOpen}
           title="Choose voice media"
+          uploadKind="MEDIA"
           onClose={closePicker}
           onSelect={(asset) => {
             setPickerError(null);

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ResponseError } from "../../error/response-error";
 import { getPrisma } from "../../lib/prisma";
-import { AcademicCalendarService } from "../academic/academic-calendar-service";
+import { listGoogleCalendarEvents } from "../../lib/google-calendar";
 import {
   ContactPageService,
   defaultContactPageContent,
@@ -738,11 +738,11 @@ async function loadKnowledge(): Promise<Knowledge> {
     ContactPageService.getPublic()
       .then((page) => page.content)
       .catch(() => defaultContactPageContent),
-    AcademicCalendarService.listPublic({
+    listGoogleCalendarEvents({
       from: isoDate(today),
       to: isoDate(inTwoMonths),
     })
-      .then((items) => items ?? [])
+      .then((result): CalendarEvent[] => result.events)
       .catch(() => [] as CalendarEvent[]),
   ]);
 
