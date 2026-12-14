@@ -12,6 +12,8 @@ import Modal from '@/admin/components/ui/Modal';
 import SearchInput from '@/admin/components/ui/SearchInput';
 
 import { PICKER_VIDEO_ACCEPT } from '@/admin/features/gallery/utils/uploadVideoForPicker';
+
+const PICKER_IMAGE_ACCEPT = 'image/avif,image/webp,image/jpeg,image/png';
 import type {
   GalleryAssetKind,
   GalleryAssetSelection,
@@ -23,8 +25,8 @@ type CoverImagePickerModalProps = {
   galleries: GalleryItem[];
   open: boolean;
   title?: string;
-  /** Which kind of local file the Upload tab accepts. Defaults to images. */
-  uploadKind?: GalleryAssetKind;
+  /** Which kind of local file the Upload tab accepts. Defaults to images. 'MEDIA' accepts both. */
+  uploadKind?: GalleryAssetKind | 'MEDIA';
   onClose: () => void;
   onSelect: (asset: GalleryAssetSelection) => void;
   onSelectLocalFile?: (file: File) => void;
@@ -50,8 +52,16 @@ export default function CoverImagePickerModal({
   const canSelectImages = allowedKinds.includes('IMAGE');
   const canSelectVideos = allowedKinds.includes('VIDEO');
   const canUpload =
-    allowUpload && allowedKinds.includes(uploadKind) && Boolean(onSelectLocalFile);
+    allowUpload &&
+    (uploadKind === 'MEDIA' ? allowedKinds.length > 0 : allowedKinds.includes(uploadKind)) &&
+    Boolean(onSelectLocalFile);
   const isVideoUpload = uploadKind === 'VIDEO';
+  const isMediaUpload = uploadKind === 'MEDIA';
+  const uploadAccept = isMediaUpload
+    ? `${PICKER_IMAGE_ACCEPT},${PICKER_VIDEO_ACCEPT}`
+    : isVideoUpload
+      ? PICKER_VIDEO_ACCEPT
+      : PICKER_IMAGE_ACCEPT;
 
   const filteredGalleries = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -138,7 +148,7 @@ export default function CoverImagePickerModal({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept={isVideoUpload ? PICKER_VIDEO_ACCEPT : 'image/avif,image/webp,image/jpeg,image/png'}
+                accept={uploadAccept}
                 className="sr-only"
                 onChange={selectLocalFile}
               />
@@ -167,13 +177,22 @@ export default function CoverImagePickerModal({
 
                 <span>
                   <span className="block text-sm font-semibold text-[#1C2434]">
-                    {isVideoUpload ? 'Upload a video' : 'Upload an image'}
+                    {isMediaUpload
+                      ? 'Upload an image or video'
+                      : isVideoUpload
+                        ? 'Upload a video'
+                        : 'Upload an image'}
                   </span>
-                  <span className="mt-1 block text-xs text-[#64748B]">
-                    {isVideoUpload
-                      ? 'MP4/WebM/MOV · Max 50 MB'
-                      : 'AVIF/WebP preferred, JPEG/PNG allowed · Max 5 MB'}
-                  </span>
+                  {isMediaUpload || !isVideoUpload ? (
+                    <span className="mt-1 block text-xs text-[#64748B]">
+                      Image: AVIF/WebP preferred, JPEG/PNG allowed · Max 5 MB
+                    </span>
+                  ) : null}
+                  {isMediaUpload || isVideoUpload ? (
+                    <span className="mt-1 block text-xs text-[#64748B]">
+                      Video: MP4/WebM/MOV · Max 50 MB
+                    </span>
+                  ) : null}
                 </span>
 
                 <span className="rounded-md border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-medium text-[#1C2434]">
