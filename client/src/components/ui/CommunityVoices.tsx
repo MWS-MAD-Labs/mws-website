@@ -421,7 +421,7 @@ export default function CommunityVoices({
               <div
                 className={`absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t px-5 pb-5 pt-16 text-white transition-transform duration-300 ${
                   isQuoteExpanded
-                    ? 'max-h-[75%] overflow-y-auto overscroll-contain from-black/95 via-black/85 to-black/40'
+                    ? 'max-h-[75%] overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden from-black/95 via-black/85 to-black/40'
                     : 'overflow-hidden from-black/90 via-black/65 to-transparent'
                 } ${showOverlay ? 'translate-y-0' : 'translate-y-full'}`}
               >
