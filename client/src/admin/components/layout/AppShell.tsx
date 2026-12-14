@@ -2,6 +2,8 @@ import { Bell, ChevronDown, LogOut, User } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/admin/auth/useAuth';
 import Sidebar from '@/admin/components/layout/Sidebar';
+import WhatsNewModal from '@/admin/features/whats-new/WhatsNewModal';
+import { hasSeenWhatsNew, markWhatsNewSeen } from '@/admin/features/whats-new/whatsNewData';
 
 type AppShellProps = {
   children: React.ReactNode;
@@ -12,6 +14,15 @@ export default function AppShell({ children, title }: AppShellProps) {
   const { user, logout } = useAuth();
   const [profileOpen, setProfileOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
+  // Shown once per release on any CMS page; the bell reopens it.
+  const [whatsNewSeen, setWhatsNewSeen] = useState(hasSeenWhatsNew);
+  const [whatsNewOpen, setWhatsNewOpen] = useState(() => !hasSeenWhatsNew());
+
+  function closeWhatsNew() {
+    markWhatsNewSeen();
+    setWhatsNewSeen(true);
+    setWhatsNewOpen(false);
+  }
 
   useEffect(() => {
     if (!profileOpen) return;
@@ -46,7 +57,7 @@ export default function AppShell({ children, title }: AppShellProps) {
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#F1F5F9] text-[#1C2434]">
-      <Sidebar />
+      <Sidebar onVersionClick={() => setWhatsNewOpen(true)} />
 
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <header className="flex h-16 shrink-0 items-center justify-between border-b border-[#E2E8F0] bg-white px-6">
@@ -55,13 +66,18 @@ export default function AppShell({ children, title }: AppShellProps) {
           </div>
 
           <div className="flex items-center gap-4">
-            {/* Notifications */}
+            {/* What's new */}
             <button
-              className="grid h-9 w-9 place-items-center rounded-full border border-[#E2E8F0] text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#1C2434]"
+              className="relative grid h-9 w-9 place-items-center rounded-full border border-[#E2E8F0] text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#1C2434]"
               type="button"
-              aria-label="Notifications"
+              aria-label={whatsNewSeen ? "What's new" : "What's new (unread update)"}
+              title="What's new"
+              onClick={() => setWhatsNewOpen(true)}
             >
               <Bell size={18} />
+              {!whatsNewSeen ? (
+                <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#EF4444] ring-2 ring-white" />
+              ) : null}
             </button>
 
             {/* User Dropdown */}
@@ -170,6 +186,8 @@ export default function AppShell({ children, title }: AppShellProps) {
 
         <div className="flex-1 overflow-y-auto bg-[#F1F5F9]">{children}</div>
       </main>
+
+      <WhatsNewModal open={whatsNewOpen} onClose={closeWhatsNew} />
     </div>
   );
 }

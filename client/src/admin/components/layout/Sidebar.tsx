@@ -1,12 +1,16 @@
 import { PanelLeftClose, PanelLeftOpen, SquareChartGantt } from 'lucide-react';
 import { useState } from 'react';
 
+import { APP_VERSION } from '@/admin/features/whats-new/whatsNewData';
 import { SidebarMenu } from './SidebarMenu';
 
-export default function Sidebar() {
-  const [collapsed, setCollapsed] = useState(false);
+type SidebarProps = {
+  /** Opens the "What's new" notes for this version. */
+  onVersionClick?: () => void;
+};
 
-  const APP_VERSION = 'V1.0.2'
+export default function Sidebar({ onVersionClick }: SidebarProps) {
+  const [collapsed, setCollapsed] = useState(false);
 
   return (
     <aside
@@ -66,19 +70,21 @@ export default function Sidebar() {
         </button>
       </div>
 
-      {/* App Version */}
-      <div
+      {/* App Version: opens What's new */}
+      <button
+        type="button"
+        onClick={onVersionClick}
+        title={`CMS MWS ${APP_VERSION} · What's new`}
+        aria-label={`Version ${APP_VERSION}, see what's new`}
         className={[
-          'shrink-0 border-t border-[#333A48]',
+          'shrink-0 border-t border-[#333A48] text-left transition-colors hover:bg-[#252F40]',
+          'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white',
           collapsed ? 'flex justify-center px-2 py-4' : 'px-4 py-4',
         ].join(' ')}
       >
         {collapsed ? (
-          <span
-            title={`CMS MWS ${APP_VERSION}`}
-            className="text-[10px] font-medium tracking-wide text-[#AEB7C4]"
-          >
-            {APP_VERSION.replace('v', '')}
+          <span className="text-[10px] font-medium tracking-wide text-[#AEB7C4]">
+            {APP_VERSION.replace('V', '')}
           </span>
         ) : (
           <div className="flex items-center justify-between gap-2">
@@ -88,7 +94,7 @@ export default function Sidebar() {
             </span>
           </div>
         )}
-      </div>
+      </button>
     </aside>
   );
 }
