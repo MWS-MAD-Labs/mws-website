@@ -13,6 +13,12 @@ mock.module("../lib/minio", () => ({
   deleteMinioObject,
   getMinioObjectBuffer: mock(async () => Buffer.alloc(0)),
   statMinioObject: mock(async () => ({ size: 0, metaData: {} })),
+  openMinioObjectStream: mock(async () => {
+    throw new Error("Unexpected MinIO stream in news media test.");
+  }),
+  presignMinioGet: mock(async () => {
+    throw new Error("Unexpected MinIO presign in news media test.");
+  }),
 }));
 
 const { NewsService } = await import("../services/news-service");
