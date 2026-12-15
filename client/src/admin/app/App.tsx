@@ -16,6 +16,7 @@ import AppShell from '@/admin/components/layout/AppShell';
 import ContentPageHeader from '@/admin/components/ui/ContentPageHeader';
 import StatusMessage from '@/admin/components/ui/StatusMessage';
 import ToastProvider from '@/admin/components/ui/ToastProvider';
+import GlobalImageAdjustmentProvider from '@/admin/components/image/GlobalImageAdjustmentProvider';
 import { useToastMessage } from '@/admin/components/ui/toastContext';
 import { hasCmsPermission, hasCmsRole } from '@/admin/types/auth';
 
@@ -464,6 +465,7 @@ export default function AdminApp() {
   return (
     <AuthProvider>
       <ToastProvider>
+        <GlobalImageAdjustmentProvider>
         <Routes>
           {/* Authentication */}
           <Route path="login" element={<LoginPage />} />
@@ -1023,6 +1025,7 @@ export default function AdminApp() {
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Routes>
+        </GlobalImageAdjustmentProvider>
       </ToastProvider>
     </AuthProvider>
   );

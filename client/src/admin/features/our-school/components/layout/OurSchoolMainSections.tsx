@@ -1,4 +1,5 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, Plus, Trash2 } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 
 import Tiptap from '@/admin/components/Tiptap';
 import Button from '@/admin/components/ui/Button';
@@ -17,6 +18,46 @@ const cardHintClass = 'mt-1 text-sm text-[#64748B]';
 type OurSchoolMainSectionsProps = {
   editor: OurSchoolEditorState;
 };
+
+function CollapsibleCard({
+  title,
+  hint,
+  children,
+  action,
+}: {
+  title: string;
+  hint: string;
+  children: ReactNode;
+  action?: ReactNode;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <section className={cardClass}>
+      <div className={`${cardHeaderClass} flex items-center gap-3`}>
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          className="flex min-w-0 flex-1 items-center justify-between gap-4 text-left"
+          onClick={() => setIsOpen((current) => !current)}
+        >
+          <span>
+            <span className={`block ${cardTitleClass}`}>{title}</span>
+            <span className={`block ${cardHintClass}`}>{hint}</span>
+          </span>
+          <ChevronDown
+            size={18}
+            className={`shrink-0 text-[#64748B] transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+          />
+        </button>
+        {action}
+      </div>
+      <div className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+        <div className="overflow-hidden">{children}</div>
+      </div>
+    </section>
+  );
+}
 
 function ImageField({
   alt,
@@ -114,11 +155,7 @@ export default function OurSchoolMainSections({ editor }: OurSchoolMainSectionsP
         </div>
       </section>
 
-      <section className={cardClass}>
-        <div className={cardHeaderClass}>
-          <h2 className={cardTitleClass}>Background</h2>
-          <p className={cardHintClass}>School background copy and supporting image.</p>
-        </div>
+      <CollapsibleCard title="Background" hint="School background copy and supporting image.">
         <div className="grid gap-4 p-5">
           <Field label="Title">
             <input
@@ -157,13 +194,9 @@ export default function OurSchoolMainSections({ editor }: OurSchoolMainSectionsP
             />
           </Field>
         </div>
-      </section>
+      </CollapsibleCard>
 
-      <section className={cardClass}>
-        <div className={cardHeaderClass}>
-          <h2 className={cardTitleClass}>Vision & Mission</h2>
-          <p className={cardHintClass}>Vision and mission content shown mid-page.</p>
-        </div>
+      <CollapsibleCard title="Vision & Mission" hint="Vision and mission content shown mid-page.">
         <div className="grid gap-4 p-5">
           <Field label="Title">
             <input
@@ -202,13 +235,9 @@ export default function OurSchoolMainSections({ editor }: OurSchoolMainSectionsP
             />
           </Field>
         </div>
-      </section>
+      </CollapsibleCard>
 
-      <section className={cardClass}>
-        <div className={cardHeaderClass}>
-          <h2 className={cardTitleClass}>Philosophy</h2>
-          <p className={cardHintClass}>Philosophy heading and paragraphs.</p>
-        </div>
+      <CollapsibleCard title="Philosophy" hint="Philosophy heading and paragraphs.">
         <div className="grid gap-4 p-5">
           <Field label="Title">
             <input
@@ -232,19 +261,16 @@ export default function OurSchoolMainSections({ editor }: OurSchoolMainSectionsP
             </Field>
           ))}
         </div>
-      </section>
+      </CollapsibleCard>
 
-      <section className={cardClass}>
-        <div className={`${cardHeaderClass} flex flex-wrap items-start justify-between gap-3`}>
-          <div>
-            <h2 className={cardTitleClass}>FAQ ({content.faq.length})</h2>
-            <p className={cardHintClass}>Questions shown at the bottom of the public page.</p>
-          </div>
-          <Button disabled={isBusy} size="sm" type="button" variant="outline" onClick={addFaq}>
+      <CollapsibleCard
+        title={`FAQ (${content.faq.length})`}
+        hint="Questions shown at the bottom of the public page."
+        action={<Button disabled={isBusy} size="sm" type="button" variant="outline" onClick={addFaq}>
             <Plus size={15} />
             Add FAQ
-          </Button>
-        </div>
+          </Button>}
+      >
 
         <div className="divide-y divide-[#E2E8F0]">
           {content.faq.map((item, index) => {
@@ -313,7 +339,7 @@ export default function OurSchoolMainSections({ editor }: OurSchoolMainSectionsP
             );
           })}
         </div>
-      </section>
+      </CollapsibleCard>
     </div>
   );
 }

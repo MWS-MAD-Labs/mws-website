@@ -71,6 +71,13 @@ function hasActiveChild(item: MenuItem, pathname: string): boolean {
   );
 }
 
+function activeParentMenuLabels(items: MenuItem[], pathname: string): string[] {
+  return items.flatMap((item) => [
+    ...(item.children?.length && hasActiveChild(item, pathname) ? [item.label] : []),
+    ...activeParentMenuLabels(item.children ?? [], pathname),
+  ]);
+}
+
 function visibleSection(section: MenuSection, user: AuthUser) {
   const items = section.items.filter((item) => isMenuItemVisible(item, user));
 
@@ -87,11 +94,7 @@ export function SidebarMenu({ collapsed = false }: { collapsed?: boolean }) {
   const { user } = useAuth();
 
   const activeParentLabels = useMemo(
-    () =>
-      menuSections
-        .flatMap((section) => section.items)
-        .filter((item) => hasActiveChild(item, location.pathname))
-        .map((item) => item.label),
+    () => activeParentMenuLabels(menuSections.flatMap((section) => section.items), location.pathname),
     [location.pathname],
   );
 

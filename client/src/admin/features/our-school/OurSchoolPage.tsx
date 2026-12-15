@@ -1,3 +1,5 @@
+import type { SetStateAction } from 'react';
+
 import AppShell from '@/admin/components/layout/AppShell';
 import ContentPageHeader from '@/admin/components/ui/ContentPageHeader';
 import StatusMessage from '@/admin/components/ui/StatusMessage';
@@ -7,11 +9,14 @@ import OurSchoolMainSections from './components/layout/OurSchoolMainSections';
 import OurSchoolSidebar from './components/layout/OurSchoolSidebar';
 import { useOurSchoolEditor } from './hooks/useOurSchoolEditor';
 import { useUnsavedChangesGuard } from '@/admin/hooks/useUnsavedChangesGuard';
+import { IMAGE_SLOTS } from '@/admin/components/image/imageSlots';
+import { useAdjustFirstImage } from '@/admin/components/image/useAdjustFirstImage';
+import type { OurSchoolImageField } from './lib/ourSchoolEditor';
 
 export default function OurSchoolPage() {
   const editor = useOurSchoolEditor();
   const {
-    activeImageField,
+    content,
     galleries,
     galleryId,
     hasUnsavedChanges,
@@ -20,11 +25,25 @@ export default function OurSchoolPage() {
     isSaving,
     message,
     selectGallery,
-    selectImage,
-    setActiveImageField,
     setIsGalleryPickerOpen,
+    setMessage,
     uploadImage,
   } = editor;
+  const image = useAdjustFirstImage<OurSchoolImageField>({
+    adjustment: () => IMAGE_SLOTS.ourSchool,
+    currentPath: (field) => content[field].image,
+    apply: (file, field) => uploadImage(file, field),
+    onError: setMessage,
+  });
+  // The sections' "choose image" buttons call setActiveImageField(field).
+  const imageEditor = {
+    ...editor,
+    isBusy: editor.isBusy || image.isPreparing,
+    setActiveImageField: (value: SetStateAction<OurSchoolImageField | null>) => {
+      const field = typeof value === 'function' ? value(editor.activeImageField) : value;
+      if (field) void image.open(field);
+    },
+  };
 
   useUnsavedChangesGuard(hasUnsavedChanges && !isSaving);
 
@@ -49,8 +68,8 @@ export default function OurSchoolPage() {
           </div>
         ) : (
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <OurSchoolMainSections editor={editor} />
-            <OurSchoolSidebar editor={editor} />
+            <OurSchoolMainSections editor={imageEditor} />
+            <OurSchoolSidebar editor={imageEditor} />
           </div>
         )}
 
@@ -64,12 +83,10 @@ export default function OurSchoolPage() {
         />
 
         <CoverImagePickerModal
+          {...image.pickerProps}
+          allowedKinds={['IMAGE']}
           galleries={galleries}
-          open={Boolean(activeImageField)}
           title="Choose Image"
-          onClose={() => setActiveImageField(null)}
-          onSelect={(asset) => selectImage(asset.path, asset.galleryId, asset.alt)}
-          onSelectLocalFile={(file) => void uploadImage(file)}
         />
       </section>
     </AppShell>

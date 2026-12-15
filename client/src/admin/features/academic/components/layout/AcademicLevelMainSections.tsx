@@ -1,4 +1,4 @@
-import { useRef, type ChangeEvent } from 'react';
+import { useRef, useState, type ChangeEvent } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, FileText, Plus, Trash2 } from 'lucide-react';
 
 import Tiptap from '@/admin/components/Tiptap';
@@ -18,6 +18,8 @@ const cardHintClass = 'mt-1 text-sm text-[#64748B]';
 type AcademicLevelMainSectionsProps = {
   editor: AcademicLevelEditorState;
 };
+
+type CollapsibleSection = 'introduction' | 'curriculum' | 'highlights' | 'closing';
 
 export default function AcademicLevelMainSections({ editor }: AcademicLevelMainSectionsProps) {
   const {
@@ -42,6 +44,22 @@ export default function AcademicLevelMainSections({ editor }: AcademicLevelMainS
     uploadDocument,
   } = editor;
   const curriculumFileInputRef = useRef<HTMLInputElement>(null);
+  const [openContentSections, setOpenContentSections] = useState<Set<CollapsibleSection>>(
+    () => new Set(['introduction']),
+  );
+
+  function isContentSectionOpen(section: CollapsibleSection) {
+    return openContentSections.has(section);
+  }
+
+  function toggleContentSection(section: CollapsibleSection) {
+    setOpenContentSections((current) => {
+      const next = new Set(current);
+      if (next.has(section)) next.delete(section);
+      else next.add(section);
+      return next;
+    });
+  }
 
   function chooseCurriculumFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -89,11 +107,19 @@ export default function AcademicLevelMainSections({ editor }: AcademicLevelMainS
       </section>
 
       <section className={cardClass}>
-        <div className={cardHeaderClass}>
-          <h2 className={cardTitleClass}>Introduction</h2>
-          <p className={cardHintClass}>The first section below the hero.</p>
-        </div>
-        <div className="grid gap-4 p-5">
+        <button
+          type="button"
+          className={`${cardHeaderClass} flex w-full items-center justify-between gap-4 text-left`}
+          aria-expanded={isContentSectionOpen('introduction')}
+          onClick={() => toggleContentSection('introduction')}
+        >
+          <span>
+            <span className={`block ${cardTitleClass}`}>Introduction</span>
+            <span className={`block ${cardHintClass}`}>The first section below the hero.</span>
+          </span>
+          {isContentSectionOpen('introduction') ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+        </button>
+        {isContentSectionOpen('introduction') ? <div className="grid gap-4 p-5">
           <Field label="Heading">
             <input
               className={inputClass}
@@ -118,15 +144,23 @@ export default function AcademicLevelMainSections({ editor }: AcademicLevelMainS
               onChoose={setActiveImageField}
             />
           </Field>
-        </div>
+        </div> : null}
       </section>
 
       <section className={cardClass}>
-        <div className={cardHeaderClass}>
-          <h2 className={cardTitleClass}>Curriculum</h2>
-          <p className={cardHintClass}>Curriculum summary and optional download.</p>
-        </div>
-        <div className="grid gap-4 p-5">
+        <button
+          type="button"
+          className={`${cardHeaderClass} flex w-full items-center justify-between gap-4 text-left`}
+          aria-expanded={isContentSectionOpen('curriculum')}
+          onClick={() => toggleContentSection('curriculum')}
+        >
+          <span>
+            <span className={`block ${cardTitleClass}`}>Curriculum</span>
+            <span className={`block ${cardHintClass}`}>Curriculum summary and optional download.</span>
+          </span>
+          {isContentSectionOpen('curriculum') ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+        </button>
+        {isContentSectionOpen('curriculum') ? <div className="grid gap-4 p-5">
           <Field label="Heading">
             <input
               className={inputClass}
@@ -195,24 +229,30 @@ export default function AcademicLevelMainSections({ editor }: AcademicLevelMainS
               />
             </Field>
           </div>
-        </div>
+        </div> : null}
       </section>
 
       <section className={cardClass}>
-        <div className={`${cardHeaderClass} flex flex-wrap items-start justify-between gap-3`}>
-          <div>
-            <h2 className={cardTitleClass}>Learning Highlights ({content.sections.length})</h2>
-            <p className={cardHintClass}>
-              Shown in this order. Image sides alternate automatically.
-            </p>
-          </div>
+        <div className={`${cardHeaderClass} flex flex-wrap items-center justify-between gap-3`}>
+          <button
+            type="button"
+            className="flex min-w-0 flex-1 items-center justify-between gap-4 text-left"
+            aria-expanded={isContentSectionOpen('highlights')}
+            onClick={() => toggleContentSection('highlights')}
+          >
+            <span>
+              <span className={`block ${cardTitleClass}`}>Learning Highlights ({content.sections.length})</span>
+              <span className={`block ${cardHintClass}`}>Shown in this order. Image sides alternate automatically.</span>
+            </span>
+            {isContentSectionOpen('highlights') ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+          </button>
           <Button disabled={isBusy} size="sm" type="button" variant="outline" onClick={addSection}>
             <Plus size={15} />
             Add
           </Button>
         </div>
 
-        {content.sections.length ? (
+        {isContentSectionOpen('highlights') && content.sections.length ? (
           <div className="divide-y divide-[#E2E8F0]">
             {content.sections.map((section, index) => {
               const isOpen = openSection === index;
@@ -304,24 +344,32 @@ export default function AcademicLevelMainSections({ editor }: AcademicLevelMainS
               );
             })}
           </div>
-        ) : (
+        ) : isContentSectionOpen('highlights') ? (
           <p className="p-5 text-sm text-[#64748B]">No highlights yet.</p>
-        )}
+        ) : null}
       </section>
 
       <section className={cardClass}>
-        <div className={cardHeaderClass}>
-          <h2 className={cardTitleClass}>Closing Statement</h2>
-          <p className={cardHintClass}>A short centered paragraph after the highlights.</p>
-        </div>
-        <div className="p-5">
+        <button
+          type="button"
+          className={`${cardHeaderClass} flex w-full items-center justify-between gap-4 text-left`}
+          aria-expanded={isContentSectionOpen('closing')}
+          onClick={() => toggleContentSection('closing')}
+        >
+          <span>
+            <span className={`block ${cardTitleClass}`}>Closing Statement</span>
+            <span className={`block ${cardHintClass}`}>A short centered paragraph after the highlights.</span>
+          </span>
+          {isContentSectionOpen('closing') ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+        </button>
+        {isContentSectionOpen('closing') ? <div className="p-5">
           <Tiptap
             ariaLabel="Closing statement"
             size="compact"
             value={content.overview.closingText ?? '<p></p>'}
             onChange={(value) => updateOverview({ closingText: value })}
           />
-        </div>
+        </div> : null}
       </section>
 
       <section className={cardClass}>

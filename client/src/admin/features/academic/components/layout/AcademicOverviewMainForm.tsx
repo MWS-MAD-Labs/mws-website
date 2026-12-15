@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import Button from '@/admin/components/ui/Button';
 import Field from '@/admin/components/ui/Field';
 import Tiptap from '@/admin/components/Tiptap';
@@ -15,6 +17,8 @@ type AcademicOverviewMainFormProps = {
   editor: AcademicOverviewEditorState;
 };
 
+type OverviewSection = 'introduction' | 'experience' | 'approach';
+
 export default function AcademicOverviewMainForm({ editor }: AcademicOverviewMainFormProps) {
   const {
     form,
@@ -24,6 +28,22 @@ export default function AcademicOverviewMainForm({ editor }: AcademicOverviewMai
     updateContentSection,
     updateForm,
   } = editor;
+  const [openSections, setOpenSections] = useState<Set<OverviewSection>>(
+    () => new Set(['introduction']),
+  );
+
+  function isOpen(section: OverviewSection) {
+    return openSections.has(section);
+  }
+
+  function toggle(section: OverviewSection) {
+    setOpenSections((current) => {
+      const next = new Set(current);
+      if (next.has(section)) next.delete(section);
+      else next.add(section);
+      return next;
+    });
+  }
 
   return (
     <div className="min-w-0 space-y-5">
@@ -65,12 +85,20 @@ export default function AcademicOverviewMainForm({ editor }: AcademicOverviewMai
       </section>
 
       <section className={cardClass}>
-        <div className={cardHeaderClass}>
-          <h2 className={cardTitleClass}>Introduction</h2>
-          <p className={cardHintClass}>The first editorial section below the page hero.</p>
-        </div>
+        <button
+          type="button"
+          className={`${cardHeaderClass} flex w-full items-center justify-between gap-4 text-left`}
+          aria-expanded={isOpen('introduction')}
+          onClick={() => toggle('introduction')}
+        >
+          <span>
+            <span className={`block ${cardTitleClass}`}>Introduction</span>
+            <span className={`block ${cardHintClass}`}>The first editorial section below the page hero.</span>
+          </span>
+          {isOpen('introduction') ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+        </button>
 
-        <div className="grid gap-4 p-5">
+        {isOpen('introduction') ? <div className="grid gap-4 p-5">
           <Field label="Heading">
             <input
               className={inputClass}
@@ -98,16 +126,24 @@ export default function AcademicOverviewMainForm({ editor }: AcademicOverviewMai
             onChoose={() => setActiveImageField('intro')}
             onRemove={() => updateContentSection('intro', { image: '' })}
           />
-        </div>
+        </div> : null}
       </section>
 
       <section className={cardClass}>
-        <div className={cardHeaderClass}>
-          <h2 className={cardTitleClass}>Learning Experience</h2>
-          <p className={cardHintClass}>The editorial section before the approach list.</p>
-        </div>
+        <button
+          type="button"
+          className={`${cardHeaderClass} flex w-full items-center justify-between gap-4 text-left`}
+          aria-expanded={isOpen('experience')}
+          onClick={() => toggle('experience')}
+        >
+          <span>
+            <span className={`block ${cardTitleClass}`}>Learning Experience</span>
+            <span className={`block ${cardHintClass}`}>The editorial section before the approach list.</span>
+          </span>
+          {isOpen('experience') ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+        </button>
 
-        <div className="grid gap-4 p-5">
+        {isOpen('experience') ? <div className="grid gap-4 p-5">
           <Field label="Heading">
             <input
               className={inputClass}
@@ -135,16 +171,24 @@ export default function AcademicOverviewMainForm({ editor }: AcademicOverviewMai
             onChoose={() => setActiveImageField('experience')}
             onRemove={() => updateContentSection('experience', { image: '' })}
           />
-        </div>
+        </div> : null}
       </section>
 
       <section className={cardClass}>
-        <div className={cardHeaderClass}>
-          <h2 className={cardTitleClass}>Learning Approach</h2>
-          <p className={cardHintClass}>Short points shown in the How We Teach section.</p>
-        </div>
+        <button
+          type="button"
+          className={`${cardHeaderClass} flex w-full items-center justify-between gap-4 text-left`}
+          aria-expanded={isOpen('approach')}
+          onClick={() => toggle('approach')}
+        >
+          <span>
+            <span className={`block ${cardTitleClass}`}>Learning Approach</span>
+            <span className={`block ${cardHintClass}`}>Short points shown in the How We Teach section.</span>
+          </span>
+          {isOpen('approach') ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+        </button>
 
-        <div className="divide-y divide-[#E2E8F0]">
+        {isOpen('approach') ? <div className="divide-y divide-[#E2E8F0]">
           {form.content.approach.map((item, index) => (
             <div className="grid gap-4 p-5" key={index}>
               <Field label={`Point ${index + 1} title`}>
@@ -164,7 +208,7 @@ export default function AcademicOverviewMainForm({ editor }: AcademicOverviewMai
               </Field>
             </div>
           ))}
-        </div>
+        </div> : null}
       </section>
     </div>
   );

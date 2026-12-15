@@ -1,5 +1,3 @@
-import { useState } from 'react';
-
 import AppShell from '@/admin/components/layout/AppShell';
 import ContentPageHeader from '@/admin/components/ui/ContentPageHeader';
 import StatusMessage from '@/admin/components/ui/StatusMessage';
@@ -8,9 +6,10 @@ import ContactMainSections from './components/layout/ContactMainSections';
 import ContactSidebar from './components/layout/ContactSidebar';
 import { useContactPageEditor } from './hooks/useContactPageEditor';
 import { useUnsavedChangesGuard } from '@/admin/hooks/useUnsavedChangesGuard';
+import { IMAGE_SLOTS } from '@/admin/components/image/imageSlots';
+import { useAdjustFirstImage } from '@/admin/components/image/useAdjustFirstImage';
 
 export default function ContactPageEditor() {
-  const [isHeroImagePickerOpen, setIsHeroImagePickerOpen] = useState(false);
   const {
     content,
     error,
@@ -24,11 +23,18 @@ export default function ContactPageEditor() {
     notice,
     resetContent,
     saveContent,
+    setError,
     updateContent,
     updateMapPending,
     uploadHeroImage,
   } = useContactPageEditor();
-  const isBusy = isLoading || isSaving || isUploadingImage;
+  const heroImage = useAdjustFirstImage({
+    adjustment: () => IMAGE_SLOTS.contactHero,
+    currentPath: () => content.hero.image,
+    apply: (file) => uploadHeroImage(file),
+    onError: setError,
+  });
+  const isBusy = isLoading || isSaving || isUploadingImage || heroImage.isPreparing;
   useUnsavedChangesGuard(hasUnsavedChanges && !isSaving);
 
   return (
@@ -61,7 +67,7 @@ export default function ContactPageEditor() {
             <ContactMainSections
               content={content}
               isBusy={isBusy}
-              onChooseHeroImage={() => setIsHeroImagePickerOpen(true)}
+              onChooseHeroImage={() => void heroImage.open('image')}
               updateContent={updateContent}
               onMapPendingChange={updateMapPending}
             />
@@ -79,21 +85,10 @@ export default function ContactPageEditor() {
         )}
 
         <CoverImagePickerModal
+          {...heroImage.pickerProps}
+          allowedKinds={['IMAGE']}
           galleries={galleries}
-          open={isHeroImagePickerOpen}
           title="Choose contact image"
-          onClose={() => setIsHeroImagePickerOpen(false)}
-          onSelect={(selection) => {
-            updateContent((current) => ({
-              ...current,
-              hero: {
-                ...current.hero,
-                image: selection.path,
-                imageAlt: selection.alt || current.hero.imageAlt,
-              },
-            }));
-          }}
-          onSelectLocalFile={(file) => void uploadHeroImage(file)}
         />
       </section>
     </AppShell>

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { X } from 'lucide-react';
 import { adminApi, type GalleryItem } from '@/admin/api/adminApi';
 import CoverImagePickerModal from '@/admin/features/news/components/layouts/CoverImagePickerModal';
+import { IMAGE_SLOTS } from '@/admin/components/image/imageSlots';
+import { useAdjustFirstImage } from '@/admin/components/image/useAdjustFirstImage';
 
 type PartnerFormData = {
   name: string;
@@ -41,12 +43,17 @@ export default function ModalCreateUpdate({
   const [form, setForm] = useState<PartnerFormData>(
     mode === 'update' && initialData ? initialData : emptyForm,
   );
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerError, setPickerError] = useState<string | null>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
 
   const isUpdate = mode === 'update';
-  const isBusy = loading || uploadingLogo;
+  const image = useAdjustFirstImage({
+    adjustment: () => IMAGE_SLOTS.partnerLogo,
+    currentPath: () => form.logo,
+    apply: (file) => handleSelectLocalFile(file),
+    onError: setPickerError,
+  });
+  const isBusy = loading || uploadingLogo || image.isPreparing;
 
   if (!open) return null;
 
@@ -74,13 +81,7 @@ export default function ModalCreateUpdate({
     if (isBusy) return;
 
     setPickerError(null);
-    setPickerOpen(true);
-  };
-
-  const closePicker = () => {
-    if (uploadingLogo) return;
-
-    setPickerOpen(false);
+    void image.open('image');
   };
 
   const handleSelectLocalFile = async (file: File) => {
@@ -96,12 +97,12 @@ export default function ModalCreateUpdate({
 
     try {
       const image = await adminApi.uploadGalleryImage(targetGallery.id, {
+        adjustment: IMAGE_SLOTS.partnerLogo,
         file,
         title: form.name.trim() || file.name,
       });
 
       updateField('logo', adminApi.galleryImagePublicPath(image));
-      setPickerOpen(false);
     } catch (error) {
       setPickerError(error instanceof Error ? error.message : 'Failed to upload partner logo.');
     } finally {
@@ -340,18 +341,12 @@ export default function ModalCreateUpdate({
         </div>
       </div>
 
-      {pickerOpen ? (
+      {image.pickerProps.open ? (
         <CoverImagePickerModal
+          {...image.pickerProps}
           galleries={galleries}
-          open={pickerOpen}
+          allowedKinds={['IMAGE']}
           title="Choose partner logo"
-          onClose={closePicker}
-          onSelect={(asset) => {
-            setPickerError(null);
-            updateField('logo', asset.path);
-            setPickerOpen(false);
-          }}
-          onSelectLocalFile={(file) => void handleSelectLocalFile(file)}
         />
       ) : null}
     </>

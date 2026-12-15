@@ -19,6 +19,8 @@ import { uploadImageForPicker } from '@/admin/features/gallery/utils/uploadImage
 import CoverImagePickerModal from '@/admin/features/news/components/layouts/CoverImagePickerModal';
 import { getErrorMessage } from '@/admin/features/news/newsUtils';
 import { formatAdminDate } from '@/admin/utils/dateFormat';
+import { IMAGE_SLOTS } from '@/admin/components/image/imageSlots';
+import { useAdjustFirstImage } from '@/admin/components/image/useAdjustFirstImage';
 
 type PageForm = {
   activityDescription: string;
@@ -115,7 +117,6 @@ export default function CommunityStoriesPage() {
   const [isContentModalOpen, setIsContentModalOpen] = useState(false);
   const [isImageModalOpen, setIsImageModalOpen] = useState(false);
   const [isGalleryPickerOpen, setIsGalleryPickerOpen] = useState(false);
-  const [isHeroAssetPickerOpen, setIsHeroAssetPickerOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingHero, setIsUploadingHero] = useState(false);
@@ -258,6 +259,7 @@ export default function CommunityStoriesPage() {
         setMessage('Activity photo updated.');
       } else if (imageFile && activeGalleryId) {
         await adminApi.uploadGalleryImage(activeGalleryId, {
+          adjustment: IMAGE_SLOTS.communityStoriesPhoto,
           caption: imageForm.caption.trim(),
           file: imageFile,
           sortOrder: imageForm.sortOrder,
@@ -308,6 +310,7 @@ export default function CommunityStoriesPage() {
 
     try {
       const uploaded = await uploadImageForPicker({
+        adjustment: IMAGE_SLOTS.communityStoriesHero,
         caption: pageForm.title,
         fallbackGalleryTitle: 'Community Stories Images',
         file,
@@ -334,7 +337,13 @@ export default function CommunityStoriesPage() {
     }
   }
 
-  const isBusy = isSaving || isUploadingHero;
+  const heroImage = useAdjustFirstImage({
+    adjustment: () => IMAGE_SLOTS.communityStoriesHero,
+    currentPath: () => pageForm?.heroImagePath,
+    apply: (file) => uploadPageHeroImage(file),
+    onError: setMessage,
+  });
+  const isBusy = isSaving || isUploadingHero || heroImage.isPreparing;
 
   return (
     <AppShell title="Community Stories">
@@ -610,7 +619,7 @@ export default function CommunityStoriesPage() {
                       <button
                         type="button"
                         disabled={isBusy}
-                        onClick={() => setIsHeroAssetPickerOpen(true)}
+                        onClick={() => void heroImage.open('image')}
                         className="text-sm font-medium text-[#7e1518] hover:text-[#681215] disabled:opacity-50"
                       >
                         Choose Image
@@ -895,23 +904,10 @@ export default function CommunityStoriesPage() {
         }
       />
       <CoverImagePickerModal
+        {...heroImage.pickerProps}
+        allowedKinds={['IMAGE']}
         galleries={galleries}
-        open={isHeroAssetPickerOpen}
         title="Choose Hero Image"
-        onClose={() => setIsHeroAssetPickerOpen(false)}
-        onSelect={(asset) =>
-          setPageForm((current) =>
-            current
-              ? {
-                  ...current,
-                  galleryId: current.galleryId ?? asset.galleryId,
-                  heroImageAlt: asset.alt,
-                  heroImagePath: asset.path,
-                }
-              : current,
-          )
-        }
-        onSelectLocalFile={(file) => void uploadPageHeroImage(file)}
       />
     </AppShell>
   );

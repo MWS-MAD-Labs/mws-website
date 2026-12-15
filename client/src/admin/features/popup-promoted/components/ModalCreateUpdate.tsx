@@ -3,6 +3,8 @@ import { ImagePlus, X } from 'lucide-react';
 import { adminApi, type GalleryItem, type PopupPromotedPayload } from '@/admin/api/adminApi';
 import { uploadImageForPicker } from '@/admin/features/gallery/utils/uploadImageForPicker';
 import CoverImagePickerModal from '@/admin/features/news/components/layouts/CoverImagePickerModal';
+import { IMAGE_SLOTS } from '@/admin/components/image/imageSlots';
+import { useAdjustFirstImage } from '@/admin/components/image/useAdjustFirstImage';
 
 export type PopupPromotedFormData = {
   title: string;
@@ -86,10 +88,15 @@ export default function ModalCreateUpdate({
   const [form, setForm] = useState<PopupPromotedFormData>(
     mode === 'update' && initialData ? initialData : emptyForm,
   );
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerError, setPickerError] = useState<string | null>(null);
   const [uploadingPoster, setUploadingPoster] = useState(false);
-  const isBusy = loading || uploadingPoster;
+  const image = useAdjustFirstImage({
+    adjustment: () => IMAGE_SLOTS.popupPoster,
+    currentPath: () => form.posterImagePath,
+    apply: (file) => handleSelectLocalFile(file),
+    onError: setPickerError,
+  });
+  const isBusy = loading || uploadingPoster || image.isPreparing;
   const isUpdate = mode === 'update';
 
   if (!open) return null;
@@ -112,6 +119,7 @@ export default function ModalCreateUpdate({
 
     try {
       const uploaded = await uploadImageForPicker({
+        adjustment: IMAGE_SLOTS.popupPoster,
         file,
         galleries,
         fallbackGalleryTitle: 'Popup Promoted Posters',
@@ -120,7 +128,6 @@ export default function ModalCreateUpdate({
       onGalleriesChange(uploaded.galleries);
       updateField('posterImagePath', uploaded.path);
       updateField('posterImageAlt', form.posterImageAlt || uploaded.alt);
-      setPickerOpen(false);
     } catch (error) {
       setPickerError(error instanceof Error ? error.message : 'Failed to upload poster.');
     } finally {
@@ -289,7 +296,7 @@ export default function ModalCreateUpdate({
                           type="button"
                           className="text-sm font-medium text-[#7e1518] hover:text-[#681215] disabled:opacity-50"
                           disabled={isBusy}
-                          onClick={() => setPickerOpen(true)}
+                          onClick={() => void image.open('image')}
                         >
                           Change
                         </button>
@@ -300,7 +307,7 @@ export default function ModalCreateUpdate({
                       type="button"
                       className="flex aspect-[4/5] w-full flex-col items-center justify-center rounded-lg border border-dashed border-gray-300 text-sm font-medium text-gray-500 transition hover:border-[#7e1518] hover:bg-gray-50 hover:text-[#7e1518] disabled:opacity-50"
                       disabled={isBusy}
-                      onClick={() => setPickerOpen(true)}
+                      onClick={() => void image.open('image')}
                     >
                       <ImagePlus size={22} />
                       <span className="mt-2">
@@ -381,21 +388,12 @@ export default function ModalCreateUpdate({
         </div>
       </div>
 
-      {pickerOpen ? (
+      {image.pickerProps.open ? (
         <CoverImagePickerModal
+          {...image.pickerProps}
           galleries={galleries}
-          open={pickerOpen}
+          allowedKinds={['IMAGE']}
           title="Choose popup poster"
-          onClose={() => {
-            if (!uploadingPoster) setPickerOpen(false);
-          }}
-          onSelect={(asset) => {
-            setPickerError(null);
-            updateField('posterImagePath', asset.path);
-            updateField('posterImageAlt', form.posterImageAlt || asset.alt);
-            setPickerOpen(false);
-          }}
-          onSelectLocalFile={(file) => void handleSelectLocalFile(file)}
         />
       ) : null}
     </>

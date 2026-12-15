@@ -167,6 +167,7 @@ export default function VirtualSceneCreateUpdate() {
         fallbackGalleryTitle: 'Virtual Tour Uploads',
         file,
         galleries,
+        skipAdjustment: true,
       });
 
       setGalleries(uploaded.galleries);

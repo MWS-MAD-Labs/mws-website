@@ -300,17 +300,22 @@ export function useAcademicLevelEditor() {
     }
   }
 
-  function selectImage(path: string, gallery: string | null, alt: string) {
-    if (!activeImageField) return;
+  function selectImage(
+    path: string,
+    gallery: string | null,
+    alt: string,
+    imageField = activeImageField,
+  ) {
+    if (!imageField) return;
 
-    if (activeImageField === 'cover') setCoverImage(path);
-    if (activeImageField === 'hero') {
+    if (imageField === 'cover') setCoverImage(path);
+    if (imageField === 'hero') {
       updateContent((current) => ({
         ...current,
         hero: { ...current.hero, image: path, imageAlt: alt || current.hero.imageAlt },
       }));
     }
-    if (activeImageField === 'intro') {
+    if (imageField === 'intro') {
       updateContent((current) => ({
         ...current,
         overview: {
@@ -320,8 +325,8 @@ export function useAcademicLevelEditor() {
         },
       }));
     }
-    if (activeImageField.startsWith('section-')) {
-      const index = Number(activeImageField.slice('section-'.length));
+    if (imageField.startsWith('section-')) {
+      const index = Number(imageField.slice('section-'.length));
       updateContent((current) => ({
         ...current,
         sections: current.sections.map((section, sectionIndex) =>
@@ -335,8 +340,8 @@ export function useAcademicLevelEditor() {
     setGalleryId((current) => current ?? gallery);
   }
 
-  async function uploadImage(file: File) {
-    if (!activeImageField) return;
+  async function uploadImage(file: File, imageField = activeImageField) {
+    if (!imageField) return;
 
     setIsUploadingImage(true);
     setMessage(null);
@@ -350,7 +355,7 @@ export function useAcademicLevelEditor() {
         preferredGalleryId: galleryId,
       });
 
-      selectImage(uploaded.path, uploaded.galleryId, uploaded.alt);
+      selectImage(uploaded.path, uploaded.galleryId, uploaded.alt, imageField);
       setGalleries(uploaded.galleries);
       setGalleryId((current) => current ?? uploaded.galleryId);
       setMessage('Image uploaded. Save changes to publish it.');

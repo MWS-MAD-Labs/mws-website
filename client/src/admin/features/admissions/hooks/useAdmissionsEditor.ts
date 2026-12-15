@@ -10,10 +10,11 @@ import {
   type AdmissionStepItem,
   type EditableAdmissionPageContent,
 } from '@/features/admissions/admissionPageData';
+import { IMAGE_SLOTS } from '@/admin/components/image/imageSlots';
 
 type AdmissionProgramField = keyof AdminAdmissionProgram;
 
-type AdmissionImageTarget =
+export type AdmissionImageTarget =
   | { type: 'hero' }
   | { type: 'introMedia' }
   | { type: 'step'; index: number }
@@ -227,13 +228,16 @@ export function useAdmissionsEditor() {
     }));
   }
 
-  function selectImage(selection: ProgramImageSelection) {
-    if (!activeImageTarget) return;
+  function selectImage(
+    selection: ProgramImageSelection,
+    target: AdmissionImageTarget | null = activeImageTarget,
+  ) {
+    if (!target) return;
 
-    if (activeImageTarget.type === 'program') {
+    if (target.type === 'program') {
       setPrograms((current) =>
         current.map((program) =>
-          program.id === activeImageTarget.id
+          program.id === target.id
             ? {
                 ...program,
                 galleryId: selection.galleryId,
@@ -245,7 +249,7 @@ export function useAdmissionsEditor() {
       );
     }
 
-    if (activeImageTarget.type === 'hero') {
+    if (target.type === 'hero') {
       updateContent((current) => ({
         ...current,
         heroImage: selection.path,
@@ -253,7 +257,7 @@ export function useAdmissionsEditor() {
       }));
     }
 
-    if (activeImageTarget.type === 'introMedia') {
+    if (target.type === 'introMedia') {
       updateContent((current) => ({
         ...current,
         introMedia: {
@@ -265,15 +269,15 @@ export function useAdmissionsEditor() {
       }));
     }
 
-    if (activeImageTarget.type === 'step') {
-      updateStep(activeImageTarget.index, {
+    if (target.type === 'step') {
+      updateStep(target.index, {
         image: selection.path,
         imageAlt: selection.alt,
       });
     }
 
-    if (activeImageTarget.type === 'infoTile') {
-      updateInfoTile(activeImageTarget.index, {
+    if (target.type === 'infoTile') {
+      updateInfoTile(target.index, {
         image: selection.path,
       });
     }
@@ -281,19 +285,21 @@ export function useAdmissionsEditor() {
     setGalleryId((current) => current ?? selection.galleryId);
   }
 
-  async function uploadImage(file: File) {
-    if (!activeImageTarget) return;
+  async function uploadImage(file: File, target: AdmissionImageTarget | null = activeImageTarget) {
+    if (!target) return;
 
     setIsUploadingImage(true);
     setMessage(null);
 
     const program =
-      activeImageTarget.type === 'program'
-        ? programs.find((item) => item.id === activeImageTarget.id)
+      target.type === 'program'
+        ? programs.find((item) => item.id === target.id)
         : null;
 
     try {
       const uploaded = await uploadImageForPicker({
+        adjustment:
+          target.type === 'introMedia' ? IMAGE_SLOTS.admissionsIntroMedia : IMAGE_SLOTS.admissions,
         caption: program?.title || content.heroTitle || 'Admissions',
         fallbackGalleryTitle: 'Admissions Images',
         file,
@@ -301,11 +307,14 @@ export function useAdmissionsEditor() {
         preferredGalleryId: program?.galleryId ?? galleryId,
       });
 
-      selectImage({
-        galleryId: uploaded.galleryId,
-        path: uploaded.path,
-        alt: uploaded.alt,
-      });
+      selectImage(
+        {
+          galleryId: uploaded.galleryId,
+          path: uploaded.path,
+          alt: uploaded.alt,
+        },
+        target,
+      );
       setGalleries(uploaded.galleries);
       setMessage('Image uploaded. Save changes to publish it.');
     } catch (error) {
@@ -351,6 +360,7 @@ export function useAdmissionsEditor() {
     selectedProgram,
     setActiveImageTarget,
     setIsGalleryPickerOpen,
+    setMessage,
     addStep,
     removeStep,
     updateContent,

@@ -10,6 +10,7 @@ import {
 } from '../lib/ourSchoolEditor';
 import { useToastState } from '@/admin/components/ui/toastContext';
 import { uploadImageForPicker } from '@/admin/features/gallery/utils/uploadImageForPicker';
+import { IMAGE_SLOTS } from '@/admin/components/image/imageSlots';
 
 function serializeOurSchoolDraft(
   content: EditableOurSchoolContent,
@@ -140,17 +141,22 @@ export function useOurSchoolEditor() {
     );
   }
 
-  function selectImage(path: string, gallery: string | null, alt: string) {
-    if (!activeImageField) return;
+  function selectImage(
+    path: string,
+    gallery: string | null,
+    alt: string,
+    imageField: OurSchoolImageField | null = activeImageField,
+  ) {
+    if (!imageField) return;
 
-    if (activeImageField === 'hero') {
+    if (imageField === 'hero') {
       updateContent((current) => ({
         ...current,
         hero: { ...current.hero, image: path, imageAlt: alt || current.hero.imageAlt },
       }));
     }
 
-    if (activeImageField === 'background') {
+    if (imageField === 'background') {
       updateContent((current) => ({
         ...current,
         background: {
@@ -161,7 +167,7 @@ export function useOurSchoolEditor() {
       }));
     }
 
-    if (activeImageField === 'visionMission') {
+    if (imageField === 'visionMission') {
       updateContent((current) => ({
         ...current,
         visionMission: {
@@ -175,14 +181,15 @@ export function useOurSchoolEditor() {
     setGalleryId((current) => current ?? gallery);
   }
 
-  async function uploadImage(file: File) {
-    if (!activeImageField) return;
+  async function uploadImage(file: File, imageField: OurSchoolImageField | null = activeImageField) {
+    if (!imageField) return;
 
     setIsUploadingImage(true);
     setMessage(null);
 
     try {
       const uploaded = await uploadImageForPicker({
+        adjustment: IMAGE_SLOTS.ourSchool,
         caption: content.hero.title,
         fallbackGalleryTitle: 'Our School Images',
         file,
@@ -190,7 +197,7 @@ export function useOurSchoolEditor() {
         preferredGalleryId: galleryId,
       });
 
-      selectImage(uploaded.path, uploaded.galleryId, uploaded.alt);
+      selectImage(uploaded.path, uploaded.galleryId, uploaded.alt, imageField);
       setGalleries(uploaded.galleries);
       setGalleryId((current) => current ?? uploaded.galleryId);
       setMessage('Image uploaded. Save changes to publish it.');
@@ -274,6 +281,7 @@ export function useOurSchoolEditor() {
     setActiveImageField,
     setFeaturedImageId,
     setIsGalleryPickerOpen,
+    setMessage,
     setOpenFaqIndex,
     updateContent,
     updateParagraph,

@@ -11,6 +11,7 @@ import {
   validateContactContent,
 } from "../utils/contactPageEditorUtils";
 import { uploadImageForPicker } from "@/admin/features/gallery/utils/uploadImageForPicker";
+import { IMAGE_SLOTS } from '@/admin/components/image/imageSlots';
 
 function serializeContactContent(content: ContactPageContent) {
   return JSON.stringify(content);
@@ -130,6 +131,7 @@ export function useContactPageEditor() {
 
     try {
       const uploaded = await uploadImageForPicker({
+        adjustment: IMAGE_SLOTS.contactHero,
         fallbackGalleryDescription: "Images uploaded from the Contact page editor.",
         fallbackGalleryTitle: "Contact Page",
         file,

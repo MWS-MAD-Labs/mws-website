@@ -20,6 +20,8 @@ import Button from '@/admin/components/ui/Button';
 import Field from '@/admin/components/ui/Field';
 import Select from '@/admin/components/ui/Select';
 
+import { IMAGE_SLOTS } from '@/admin/components/image/imageSlots';
+import { useAdjustFirstImage } from '@/admin/components/image/useAdjustFirstImage';
 import CoverImagePickerModal from './layouts/CoverImagePickerModal';
 import NewsEditorHeader from './layouts/NewsEditorHeader';
 import NewsEditorMessage from './layouts/NewsEditorMessage';
@@ -88,7 +90,7 @@ export default function CreateUpdateNews() {
   const [galleries, setGalleries] = useState<GalleryItem[]>([]);
 
   const [imagePickerTarget, setImagePickerTarget] = useState<
-    'cover' | 'article-photo' | 'content-image' | null
+    'article-photo' | 'content-image' | null
   >(null);
   const insertContentImageRef = useRef<((image: TiptapInsertedImage) => void) | null>(null);
   const [localCoverFile, setLocalCoverFile] = useState<File | null>(null);
@@ -325,6 +327,15 @@ export default function CreateUpdateNews() {
     setSlugWasEdited(true);
     updateForm('slug', value);
   }
+
+  const coverImage = useAdjustFirstImage({
+    adjustment: () => IMAGE_SLOTS.newsCover,
+    // A cover picked in this session but not saved yet wins over the stored one.
+    currentFile: () => localCoverFile,
+    currentPath: () => form.coverImage,
+    apply: (file) => handleCoverFile(file),
+    onError: setMessage,
+  });
 
   function handleCoverFile(file: File) {
     if (localPreviewUrl) {
@@ -785,7 +796,7 @@ export default function CreateUpdateNews() {
                     localFileName={localCoverFile?.name}
                     localPreviewUrl={localPreviewUrl}
                     onFieldChange={updateForm}
-                    onOpenAssetPicker={() => setImagePickerTarget('cover')}
+                    onOpenAssetPicker={() => void coverImage.open('image')}
                     onRemoveCover={handleRemoveCover}
                   />
                 </section>
@@ -868,9 +879,7 @@ export default function CreateUpdateNews() {
           title={
             imagePickerTarget === 'content-image'
               ? 'Insert image into article'
-              : imagePickerTarget === 'article-photo'
-                ? 'Choose article photo'
-                : 'Choose cover image'
+              : 'Choose article photo'
           }
           onClose={closeImagePicker}
           onSelect={(selection) => {
@@ -885,18 +894,7 @@ export default function CreateUpdateNews() {
 
             if (imagePickerTarget === 'article-photo') {
               void handleArticlePhotoSelection(selection);
-              return;
             }
-
-            if (localPreviewUrl) {
-              URL.revokeObjectURL(localPreviewUrl);
-            }
-
-            setLocalCoverFile(null);
-            setLocalPreviewUrl(null);
-
-            updateForm('coverImage', selection.path);
-            updateForm('coverImageAlt', selection.alt || form.title);
           }}
           onSelectLocalFile={(file) => {
             if (imagePickerTarget === 'content-image') {
@@ -908,11 +906,14 @@ export default function CreateUpdateNews() {
               handleAddArticlePhoto(file, {
                 alt: form.title,
               });
-              return;
             }
-
-            handleCoverFile(file);
           }}
+        />
+        <CoverImagePickerModal
+          {...coverImage.pickerProps}
+          allowedKinds={['IMAGE']}
+          galleries={galleries}
+          title="Choose cover image"
         />
       </section>
     </AppShell>

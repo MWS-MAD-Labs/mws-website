@@ -22,6 +22,8 @@ import {
   type HeroSlideForm,
   type HeroSlidesReturnState,
 } from './heroSlideForm';
+import { IMAGE_SLOTS } from '@/admin/components/image/imageSlots';
+import { useAdjustFirstImage } from '@/admin/components/image/useAdjustFirstImage';
 
 const inputClass =
   'w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm text-[#1C2434] outline-none focus:border-[#3C50E0]';
@@ -35,7 +37,6 @@ export default function HeroSlideEditorPage() {
   const [savedForm, setSavedForm] = useState<HeroSlideForm>(() => createEmptyHeroSlideForm());
   const [galleries, setGalleries] = useState<GalleryItem[]>([]);
   const [notFound, setNotFound] = useState(false);
-  const [isImagePickerOpen, setIsImagePickerOpen] = useState(false);
   const [isVideoPickerOpen, setIsVideoPickerOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -44,7 +45,15 @@ export default function HeroSlideEditorPage() {
   const [isUploadingVideo, setIsUploadingVideo] = useState(false);
   const [message, setMessage] = useToastState<string | null>(null);
 
-  const isBusy = isLoading || isSaving || isDeleting || isUploadingImage || isUploadingVideo;
+  const heroImage = useAdjustFirstImage({
+    adjustment: () => IMAGE_SLOTS.homeHero,
+    // A slide showing a video has no image to adjust: go to the picker.
+    currentPath: () => (form.mediaType === 'IMAGE' ? form.mediaPath : ''),
+    apply: (file) => uploadHeroImage(file),
+    onError: setMessage,
+  });
+  const isBusy =
+    isLoading || isSaving || isDeleting || isUploadingImage || isUploadingVideo || heroImage.isPreparing;
   const hasUnsavedChanges =
     !isLoading && !notFound && JSON.stringify(form) !== JSON.stringify(savedForm);
 
@@ -160,6 +169,7 @@ export default function HeroSlideEditorPage() {
 
     try {
       const uploaded = await uploadImageForPicker({
+        adjustment: IMAGE_SLOTS.homeHero,
         caption: form.title || 'Home hero slide',
         fallbackGalleryTitle: 'Home Hero Images',
         file,
@@ -271,7 +281,7 @@ export default function HeroSlideEditorPage() {
                       disabled={isBusy}
                       type="button"
                       variant="outline"
-                      onClick={() => setIsImagePickerOpen(true)}
+                      onClick={() => void heroImage.open('image')}
                     >
                       <ImagePlus size={15} />
                       {isUploadingImage ? 'Uploading...' : 'Choose Image'}
@@ -402,20 +412,10 @@ export default function HeroSlideEditorPage() {
         )}
 
         <CoverImagePickerModal
+          {...heroImage.pickerProps}
+          allowedKinds={['IMAGE']}
           galleries={galleries}
-          open={isImagePickerOpen}
           title="Choose Hero Image"
-          onClose={() => setIsImagePickerOpen(false)}
-          onSelect={(asset) =>
-            setForm((current) => ({
-              ...current,
-              mediaAlt: asset.alt,
-              mediaPath: asset.path,
-              mediaType: 'IMAGE',
-              posterPath: '',
-            }))
-          }
-          onSelectLocalFile={(file) => void uploadHeroImage(file)}
         />
         <CoverImagePickerModal
           allowedKinds={['VIDEO']}

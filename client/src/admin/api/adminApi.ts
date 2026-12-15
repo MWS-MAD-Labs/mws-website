@@ -1,6 +1,12 @@
 import { apiRequest } from "@/lib/api";
 import type { OurSchoolPageData } from "@/api/pageApi";
 import { env } from "@/config/env";
+import {
+  rememberUploadedImage,
+  requestImageAdjustment,
+  type ImageAdjustmentOptions,
+} from "@/admin/components/image/imageAdjustmentService";
+import { IMAGE_SLOTS } from "@/admin/components/image/imageSlots";
 import type {
   AdmissionPageContent,
   AdmissionPageStatus,
@@ -1737,7 +1743,11 @@ export const adminApi = {
     },
   ): Promise<NewsPostMedia> {
     const body = new FormData();
-    body.append("file", data.file);
+    const file = await requestImageAdjustment(
+      data.file,
+      data.purpose === "COVER" ? IMAGE_SLOTS.newsCover : IMAGE_SLOTS.articleImage,
+    );
+    body.append("file", file);
     body.append("purpose", data.purpose);
     if (data.alt) body.append("alt", data.alt);
     if (data.caption) body.append("caption", data.caption);
@@ -1752,7 +1762,10 @@ export const adminApi = {
   /** Stores an image for the article body and returns its relative URL. */
   async uploadNewsContentImage(file: File): Promise<NewsContentImage> {
     const body = new FormData();
-    body.append("file", file);
+    body.append("file", await requestImageAdjustment(file, {
+      ...IMAGE_SLOTS.articleImage,
+      title: "Article Content Image",
+    }));
 
     const response = await apiRequest<{ data: NewsContentImage }>(
       "/admin/news/content-images",
@@ -1851,10 +1864,16 @@ export const adminApi = {
       title?: string;
       caption?: string;
       sortOrder?: string;
+      /** Crop settings for the slot the image is uploaded for (see IMAGE_SLOTS). */
+      adjustment?: ImageAdjustmentOptions;
     },
   ): Promise<GalleryImageItem> {
     const body = new FormData();
-    body.append("file", data.file);
+    const file = await requestImageAdjustment(
+      data.file,
+      data.adjustment ?? IMAGE_SLOTS.galleryImage,
+    );
+    body.append("file", file);
     if (data.title) body.append("title", data.title);
     if (data.caption) body.append("caption", data.caption);
     if (data.sortOrder) body.append("sortOrder", data.sortOrder);
@@ -1866,6 +1885,7 @@ export const adminApi = {
         body,
       },
     );
+    rememberUploadedImage(adminApi.galleryImagePublicPath(response!.data), file);
     return response!.data;
   },
 

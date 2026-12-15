@@ -248,16 +248,20 @@ export function useAcademicOverviewEditor() {
     }
   }
 
-  function selectImage(path: string, galleryId: string | null) {
+  function selectImage(
+    path: string,
+    galleryId: string | null,
+    imageField = activeImageField,
+  ) {
     setForm((current) => ({
       ...current,
-      ...(activeImageField === 'cover' ? { coverImage: path } : {}),
+      ...(imageField === 'cover' ? { coverImage: path } : {}),
       content:
-        activeImageField === 'intro' || activeImageField === 'experience'
+        imageField === 'intro' || imageField === 'experience'
           ? {
               ...current.content,
-              [activeImageField]: {
-                ...current.content[activeImageField],
+              [imageField]: {
+                ...current.content[imageField],
                 image: path,
               },
             }
@@ -266,7 +270,7 @@ export function useAcademicOverviewEditor() {
     }));
   }
 
-  async function uploadImage(file: File) {
+  async function uploadImage(file: File, imageField = activeImageField) {
     setIsUploadingImage(true);
     setMessage(null);
 
@@ -279,7 +283,7 @@ export function useAcademicOverviewEditor() {
         preferredGalleryId: form.galleryId,
       });
 
-      selectImage(uploaded.path, uploaded.galleryId);
+      selectImage(uploaded.path, uploaded.galleryId, imageField);
       setGalleries(uploaded.galleries);
       setMessage('Image uploaded. Save changes to publish it.');
     } catch (error) {

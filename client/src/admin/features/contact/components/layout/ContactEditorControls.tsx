@@ -1,5 +1,5 @@
-import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { ArrowDown, ArrowUp, ChevronDown, Trash2 } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 
 const inputClass =
   'mt-2 w-full rounded-md border border-[#E2E8F0] px-3 text-sm font-normal text-[#1C2434] outline-none placeholder:text-[#94A3B8] focus:border-[#3C50E0] disabled:bg-[#F8FAFC] disabled:text-[#64748B]';
@@ -90,12 +90,20 @@ type SectionCardProps = {
   title: string;
   description: string;
   children: ReactNode;
+  defaultOpen?: boolean;
 };
 
-export function SectionCard({ number, title, description, children }: SectionCardProps) {
+export function SectionCard({ number, title, description, children, defaultOpen = false }: SectionCardProps) {
+  const [isOpen, setIsOpen] = useState(defaultOpen);
+
   return (
     <section className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-white shadow-sm">
-      <div className="flex items-start gap-3 border-b border-[#E2E8F0] px-5 py-4">
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        className={`flex w-full items-start gap-3 px-5 py-4 text-left ${isOpen ? 'border-b border-[#E2E8F0]' : ''}`}
+        onClick={() => setIsOpen((current) => !current)}
+      >
         <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#f3f0ef] text-xs font-bold text-[#64748B]">
           {number}
         </div>
@@ -103,8 +111,18 @@ export function SectionCard({ number, title, description, children }: SectionCar
           <h2 className="text-base font-semibold text-[#1C2434]">{title}</h2>
           <p className="mt-0.5 text-xs text-[#817678]">{description}</p>
         </div>
+        <ChevronDown
+          size={18}
+          className={`ml-auto mt-1 shrink-0 text-[#64748B] transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+        />
+      </button>
+      <div
+        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+      >
+        <div className="overflow-hidden">
+          <div className="space-y-5 p-5">{children}</div>
+        </div>
       </div>
-      <div className="space-y-5 p-5">{children}</div>
     </section>
   );
 }

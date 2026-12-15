@@ -1,12 +1,19 @@
 import { adminApi, type GalleryImageItem, type GalleryItem } from '@/admin/api/adminApi';
+import {
+  markImageAdjusted,
+  type ImageAdjustmentOptions,
+} from '@/admin/components/image/imageAdjustmentService';
 
 type UploadImageForPickerOptions = {
+  /** Crop settings for the slot being filled (see IMAGE_SLOTS). */
+  adjustment?: ImageAdjustmentOptions;
   caption?: string;
   fallbackGalleryDescription?: string;
   fallbackGalleryTitle?: string;
   file: File;
   galleries: GalleryItem[];
   preferredGalleryId?: string | null;
+  skipAdjustment?: boolean;
 };
 
 type UploadImageForPickerResult = {
@@ -22,12 +29,14 @@ function titleFromFile(file: File) {
 }
 
 export async function uploadImageForPicker({
+  adjustment,
   caption,
   fallbackGalleryDescription = 'Images uploaded from CMS image pickers.',
   fallbackGalleryTitle = 'CMS Uploads',
   file,
   galleries,
   preferredGalleryId,
+  skipAdjustment = false,
 }: UploadImageForPickerOptions): Promise<UploadImageForPickerResult> {
   const preferredGallery = preferredGalleryId
     ? galleries.find((gallery) => gallery.id === preferredGalleryId)
@@ -43,8 +52,9 @@ export async function uploadImageForPicker({
     }));
   const title = titleFromFile(file);
   const image = await adminApi.uploadGalleryImage(targetGallery.id, {
+    adjustment,
     caption,
-    file,
+    file: skipAdjustment ? markImageAdjusted(file) : file,
     title,
   });
 

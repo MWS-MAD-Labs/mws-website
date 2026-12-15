@@ -336,7 +336,7 @@ const topNavClassName = ({ isActive }: { isActive: boolean }) =>
   );
 
   return (
-    <div className="h-0">
+    <div className={isHome ? 'h-0' : undefined}>
       <header className={headerClassName} data-header>
         <div
           className={cx(

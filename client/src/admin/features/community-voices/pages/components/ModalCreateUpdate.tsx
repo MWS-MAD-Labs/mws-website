@@ -9,6 +9,8 @@ import CoverImagePickerModal from '@/admin/features/news/components/layouts/Cove
 import { getErrorMessage } from '@/admin/features/news/newsUtils';
 import { VOICE_ROLE_OPTIONS, emptyVoiceForm, type VoiceForm } from '../voiceFormModel';
 import VoiceMediaPreview from './VoiceMediaPreview';
+import { IMAGE_SLOTS } from '@/admin/components/image/imageSlots';
+import { useAdjustFirstImage } from '@/admin/components/image/useAdjustFirstImage';
 
 /** Same limit the Gallery API enforces for images (server/src/services/gallery-service.ts). */
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -35,12 +37,22 @@ export default function ModalCreateUpdate({
   const [form, setForm] = useState<VoiceForm>(
     mode === 'update' && initialData ? initialData : emptyVoiceForm,
   );
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerError, setPickerError] = useState<string | null>(null);
   const [uploadingMedia, setUploadingMedia] = useState(false);
 
   const isUpdate = mode === 'update';
-  const isBusy = loading || uploadingMedia;
+  const image = useAdjustFirstImage({
+    adjustment: () => IMAGE_SLOTS.communityVoice,
+    currentPath: () => form.imagePath,
+    apply: (file) => handleSelectLocalFile(file),
+    // Videos picked from the gallery go in as they are.
+    selectOther: (asset) => {
+      setPickerError(null);
+      updateField('imagePath', asset.path);
+    },
+    onError: setPickerError,
+  });
+  const isBusy = loading || uploadingMedia || image.isPreparing;
   const hasCustomRole = form.role !== '' && !VOICE_ROLE_OPTIONS.includes(form.role);
 
   if (!open) return null;
@@ -61,13 +73,7 @@ export default function ModalCreateUpdate({
     if (isBusy) return;
 
     setPickerError(null);
-    setPickerOpen(true);
-  }
-
-  function closePicker() {
-    if (uploadingMedia) return;
-
-    setPickerOpen(false);
+    void image.open('image');
   }
 
   async function handleSelectLocalFile(file: File) {
@@ -89,6 +95,7 @@ export default function ModalCreateUpdate({
             galleries,
           })
         : await uploadImageForPicker({
+            adjustment: IMAGE_SLOTS.communityVoice,
             caption: form.name.trim() || 'Community voice image',
             fallbackGalleryTitle: 'Community Voice Images',
             file,
@@ -96,7 +103,6 @@ export default function ModalCreateUpdate({
           });
 
       updateField('imagePath', uploaded.path);
-      setPickerOpen(false);
     } catch (error) {
       setPickerError(
         getErrorMessage(error, isVideo ? 'Failed to upload voice video.' : 'Failed to upload voice image.'),
@@ -342,20 +348,13 @@ export default function ModalCreateUpdate({
         </div>
       </div>
 
-      {pickerOpen ? (
+      {image.pickerProps.open ? (
         <CoverImagePickerModal
+          {...image.pickerProps}
           allowedKinds={['IMAGE', 'VIDEO']}
           galleries={galleries}
-          open={pickerOpen}
-          title="Choose voice media"
           uploadKind="MEDIA"
-          onClose={closePicker}
-          onSelect={(asset) => {
-            setPickerError(null);
-            updateField('imagePath', asset.path);
-            setPickerOpen(false);
-          }}
-          onSelectLocalFile={(file) => void handleSelectLocalFile(file)}
+          title="Choose voice media"
         />
       ) : null}
     </>

@@ -3,6 +3,8 @@ import { ImagePlus, X } from 'lucide-react';
 import { adminApi, type CampusSpotlightPayload, type GalleryItem } from '@/admin/api/adminApi';
 import { uploadImageForPicker } from '@/admin/features/gallery/utils/uploadImageForPicker';
 import CoverImagePickerModal from '@/admin/features/news/components/layouts/CoverImagePickerModal';
+import { IMAGE_SLOTS } from '@/admin/components/image/imageSlots';
+import { useAdjustFirstImage } from '@/admin/components/image/useAdjustFirstImage';
 
 export type QuoteFormData = {
   cite: string;
@@ -62,10 +64,15 @@ export default function ModalCreateUpdate({
   const [form, setForm] = useState<QuoteFormData>(
     mode === 'update' && initialData ? initialData : emptyForm,
   );
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerError, setPickerError] = useState<string | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
-  const isBusy = loading || uploadingImage;
+  const image = useAdjustFirstImage({
+    adjustment: () => IMAGE_SLOTS.campusSpotlight,
+    currentPath: () => form.imagePath,
+    apply: (file) => handleSelectLocalFile(file),
+    onError: setPickerError,
+  });
+  const isBusy = loading || uploadingImage || image.isPreparing;
   const isUpdate = mode === 'update';
 
   if (!open) return null;
@@ -88,6 +95,7 @@ export default function ModalCreateUpdate({
 
     try {
       const uploaded = await uploadImageForPicker({
+        adjustment: IMAGE_SLOTS.campusSpotlight,
         caption: form.cite || 'Campus spotlight image',
         fallbackGalleryDescription: 'Campus Spotlight images uploaded from Quotes CMS.',
         fallbackGalleryTitle: 'Campus Spotlight Images',
@@ -98,7 +106,6 @@ export default function ModalCreateUpdate({
       onGalleriesChange(uploaded.galleries);
       updateField('imagePath', uploaded.path);
       updateField('imageAlt', form.imageAlt || uploaded.alt || form.cite);
-      setPickerOpen(false);
     } catch (error) {
       setPickerError(error instanceof Error ? error.message : 'Failed to upload spotlight image.');
     } finally {
@@ -219,7 +226,7 @@ export default function ModalCreateUpdate({
                           type="button"
                           className="text-sm font-medium text-[#7e1518] hover:text-[#681215] disabled:opacity-50"
                           disabled={isBusy}
-                          onClick={() => setPickerOpen(true)}
+                          onClick={() => void image.open('image')}
                         >
                           Change
                         </button>
@@ -230,7 +237,7 @@ export default function ModalCreateUpdate({
                       type="button"
                       className="flex aspect-[16/10] w-full flex-col items-center justify-center rounded-lg border border-dashed border-gray-300 text-sm font-medium text-gray-500 transition hover:border-[#7e1518] hover:bg-gray-50 hover:text-[#7e1518] disabled:cursor-not-allowed disabled:opacity-50"
                       disabled={isBusy}
-                      onClick={() => setPickerOpen(true)}
+                      onClick={() => void image.open('image')}
                     >
                       <ImagePlus size={22} />
                       <span className="mt-2">
@@ -282,22 +289,12 @@ export default function ModalCreateUpdate({
         </div>
       </div>
 
-      {pickerOpen ? (
+      {image.pickerProps.open ? (
         <CoverImagePickerModal
+          {...image.pickerProps}
           allowedKinds={['IMAGE']}
           galleries={galleries}
-          open={pickerOpen}
           title="Choose Spotlight Image"
-          onClose={() => {
-            if (!uploadingImage) setPickerOpen(false);
-          }}
-          onSelect={(asset) => {
-            setPickerError(null);
-            updateField('imageAlt', asset.alt || form.cite);
-            updateField('imagePath', asset.path);
-            setPickerOpen(false);
-          }}
-          onSelectLocalFile={(file) => void handleSelectLocalFile(file)}
         />
       ) : null}
     </>
